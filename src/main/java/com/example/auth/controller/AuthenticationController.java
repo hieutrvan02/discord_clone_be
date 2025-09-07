@@ -7,6 +7,7 @@ import com.example.auth.service.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwtException;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,17 +25,33 @@ public class AuthenticationController {
     private final JwtService jwtService;
 
     @PostMapping("/register")
-    public ResponseEntity<AuthenticationResponse> register (
-            @RequestBody RegisterRequest request
+    public ResponseEntity<AuthenticationResponse> register(
+            @RequestBody RegisterRequest request,
+            HttpServletRequest httpRequest
     ) {
-        return ResponseEntity.ok(authenticationService.register(request));
+        return ResponseEntity.ok(authenticationService.register(request, httpRequest));
     }
 
     @PostMapping("/authenticate")
-    public ResponseEntity<AuthenticationResponse> register (
-            @RequestBody AuthenticationRequest request
+    public ResponseEntity<AuthenticationResponse> authenticate(
+            @RequestBody AuthenticationRequest request,
+            HttpServletRequest httpRequest
     ) {
-        return ResponseEntity.ok(authenticationService.authenticate(request));
+        return ResponseEntity.ok(authenticationService.authenticate(request, httpRequest));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthenticationResponse> refreshToken(
+            @RequestBody RefreshTokenRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        return ResponseEntity.ok(authenticationService.refreshToken(request, httpRequest));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<String> logout(@RequestBody RefreshTokenRequest request) {
+        authenticationService.logout(request.getRefreshToken());
+        return ResponseEntity.ok("Logged out successfully");
     }
 
     @GetMapping("/verify")
@@ -47,9 +64,10 @@ public class AuthenticationController {
 
     @PostMapping("/request-token")
     public ResponseEntity<RequestTokenResponse> requestToken(
-            @RequestBody AuthenticationRequest request
+            @RequestBody AuthenticationRequest request,
+            HttpServletRequest httpRequest
     ) {
-        return ResponseEntity.ok(authenticationService.requestToken(request));
+        return ResponseEntity.ok(authenticationService.requestToken(request, httpRequest));
     }
 
     @PostMapping("/exchange-token")
@@ -78,12 +96,10 @@ public class AuthenticationController {
             return ResponseEntity.ok(Map.of(
                     "valid", true,
                     "userId", user.getId(),
-                    "email", user.getEmail(),
-                    "role", user.getRole()
+                    "email", user.getEmail()
             ));
         } catch (JwtException | UsernameNotFoundException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired access token");
         }
     }
-
 }

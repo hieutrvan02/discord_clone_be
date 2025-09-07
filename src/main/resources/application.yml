@@ -13,5 +13,33 @@ spring:
         format_sql: true
     database: postgresql
     database-platform: org.hibernate.dialect.PostgreSQLDialect
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
 server:
   port: 8081
+
+# JWT Configuration
+jwt:
+  secret-key: k/Z2oG6r1dzG0p1ePz7zC7Vd5m2q9HkKQq1f4b8y0xE=
+  access-token-validity: 900000
+  refresh-token-validity: 604800000
+  request-token-validity: 86400000
+
+# Security Configuration
+security:
+  password:
+    min-length: 8
+    require-uppercase: true
+    require-lowercase: true
+    require-digit: true
+    require-special: true
+  rate-limit:
+    login-attempts: 5
+    window-duration: 900000
+    block-duration: 1800000
+  session:
+    max-concurrent: 3
+    timeout: 3600000

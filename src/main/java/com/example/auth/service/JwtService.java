@@ -1,8 +1,11 @@
 package com.example.auth.service;
 
+import com.example.auth.config.JwtProperties;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -13,12 +16,11 @@ import java.util.Map;
 import java.util.function.Function;
 
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class JwtService {
 
-    private static final String SECRET_KEY = "3Vf3CdFb6k9Yv3RDlzy8GpV4RmlsgfijyNARbD2+syQ=";
-
-    private static final long ACCESS_TOKEN_VALIDITY_MS  = 1000 * 60 * 15;         // 15 minutes
-    private static final long REQUEST_TOKEN_VALIDITY_MS = 1000 * 60 * 60 * 24;
+    private final JwtProperties jwtProperties;
 
     public String buildToken(
             Map<String, Object> extraClaims,
@@ -37,28 +39,60 @@ public class JwtService {
     }
 
     public String generateAccessToken(UserDetails userDetails) {
-        return buildToken(new HashMap<>(), userDetails, ACCESS_TOKEN_VALIDITY_MS);
+        return buildToken(new HashMap<>(), userDetails, jwtProperties.getAccessTokenValidity());
+    }
+
+    public String generateRefreshToken(UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("type", "REFRESH");
+        return buildToken(claims, userDetails, jwtProperties.getRefreshTokenValidity());
     }
 
     public String generateRequestToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("type", "REQUEST");
-        return buildToken(claims, userDetails, REQUEST_TOKEN_VALIDITY_MS);
+        return buildToken(claims, userDetails, jwtProperties.getRequestTokenValidity());
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        try {
+            final String username = extractUsername(token);
+            return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        } catch (JwtException e) {
+            log.warn("Invalid JWT token: {}", e.getMessage());
+            return false;
+        }
     }
 
     public boolean isAccessTokenValid(String token, UserDetails userDetails) {
-        return isTokenValid(token, userDetails)
-                && !"REQUEST".equals(extractClaim(token, c -> c.get("type", String.class)));
+        try {
+            return isTokenValid(token, userDetails)
+                    && !"REQUEST".equals(extractClaim(token, c -> c.get("type", String.class)))
+                    && !"REFRESH".equals(extractClaim(token, c -> c.get("type", String.class)));
+        } catch (JwtException e) {
+            log.warn("Invalid access token: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean isRefreshTokenValid(String token, UserDetails userDetails) {
+        try {
+            return isTokenValid(token, userDetails)
+                    && "REFRESH".equals(extractClaim(token, c -> c.get("type", String.class)));
+        } catch (JwtException e) {
+            log.warn("Invalid refresh token: {}", e.getMessage());
+            return false;
+        }
     }
 
     public boolean isRequestTokenValid(String token, UserDetails userDetails) {
-        return isTokenValid(token, userDetails)
-                && "REQUEST".equals(extractClaim(token, c -> c.get("type", String.class)));
+        try {
+            return isTokenValid(token, userDetails)
+                    && "REQUEST".equals(extractClaim(token, c -> c.get("type", String.class)));
+        } catch (JwtException e) {
+            log.warn("Invalid request token: {}", e.getMessage());
+            return false;
+        }
     }
 
     private boolean isTokenExpired(String token) {
@@ -88,7 +122,7 @@ public class JwtService {
     }
 
     private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
+        byte[] keyBytes = Decoders.BASE64.decode(jwtProperties.getSecretKey());
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
@@ -112,8 +146,21 @@ public class JwtService {
                 .parseClaimsJws(token);
 
         String type = jws.getBody().get("type", String.class);
-        if ("REQUEST".equals(type)) {
+        if ("REQUEST".equals(type) || "REFRESH".equals(type)) {
             throw new JwtException("Token is not an access token");
+        }
+        return jws;
+    }
+
+    public Jws<Claims> validateRefreshToken(String token) {
+        Jws<Claims> jws = Jwts.parserBuilder()
+                .setSigningKey(getSignInKey())
+                .build()
+                .parseClaimsJws(token);
+
+        String type = jws.getBody().get("type", String.class);
+        if (!"REFRESH".equals(type)) {
+            throw new JwtException("Token is not a refresh token");
         }
         return jws;
     }

@@ -1,7 +1,7 @@
 package com.example.auth.service;
 
-import com.example.auth.config.SecurityProperties;
-import com.example.auth.service.PasswordValidationService;
+import com.config.SecurityProperties;
+import com.service.PasswordValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,7 +19,7 @@ class PasswordValidationServiceTest {
     private SecurityProperties securityProperties;
 
     @Mock
-    private SecurityProperties.Password passwordConfig;
+    private com.config.SecurityProperties.Password passwordConfig;
 
     @InjectMocks
     private PasswordValidationService passwordValidationService;

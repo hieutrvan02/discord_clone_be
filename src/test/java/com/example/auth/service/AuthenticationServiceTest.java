@@ -1,16 +1,16 @@
 package com.example.auth.service;
 
-import com.example.auth.dto.AuthenticationRequest;
-import com.example.auth.dto.AuthenticationResponse;
-import com.example.auth.dto.RegisterRequest;
-import com.example.auth.entity.User;
-import com.example.auth.repository.UserRepository;
-import com.example.auth.repository.VerificationTokenRepository;
-import com.example.auth.service.AuthenticationService;
-import com.example.auth.service.JwtService;
-import com.example.auth.service.PasswordValidationService;
-import com.example.auth.service.RefreshTokenService;
-import com.example.auth.service.RateLimitService;
+import com.dto.AuthenticationRequest;
+import com.dto.AuthenticationResponse;
+import com.dto.RegisterRequest;
+import com.entity.User;
+import com.repository.UserRepository;
+import com.repository.VerificationTokenRepository;
+import com.service.AuthenticationService;
+import com.service.JwtService;
+import com.service.PasswordValidationService;
+import com.service.RefreshTokenService;
+import com.service.RateLimitService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

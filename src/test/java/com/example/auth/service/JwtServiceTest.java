@@ -1,7 +1,7 @@
 package com.example.auth.service;
 
-import com.example.auth.entity.User;
-import com.example.auth.service.JwtService;
+import com.entity.User;
+import com.service.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
 class JwtServiceTest {
 
     @Mock
-    private com.example.auth.config.JwtProperties jwtProperties;
+    private com.config.JwtProperties jwtProperties;
 
     @InjectMocks
     private JwtService jwtService;

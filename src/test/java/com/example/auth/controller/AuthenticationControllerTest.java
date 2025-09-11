@@ -1,9 +1,9 @@
 package com.example.auth.controller;
 
-import com.example.auth.dto.AuthenticationRequest;
-import com.example.auth.dto.AuthenticationResponse;
-import com.example.auth.dto.RegisterRequest;
-import com.example.auth.service.AuthenticationService;
+import com.dto.AuthenticationRequest;
+import com.dto.AuthenticationResponse;
+import com.dto.RegisterRequest;
+import com.service.AuthenticationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,7 @@ class AuthenticationControllerTest {
     private AuthenticationService authenticationService;
 
     @InjectMocks
-    private com.example.auth.controller.AuthenticationController authenticationController;
+    private com.controller.AuthenticationController authenticationController;
 
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
@@ -35,7 +35,7 @@ class AuthenticationControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(authenticationController)
-                .setControllerAdvice(new GlobalExceptionHandler())
+                .setControllerAdvice(new com.controller.GlobalExceptionHandler())
                 .build();
         objectMapper = new ObjectMapper();
     }

@@ -1,9 +1,9 @@
 package com.example.auth.integration;
 
-import com.example.auth.dto.AuthenticationRequest;
-import com.example.auth.dto.RegisterRequest;
-import com.example.auth.entity.User;
-import com.example.auth.repository.UserRepository;
+import com.dto.AuthenticationRequest;
+import com.dto.RegisterRequest;
+import com.entity.User;
+import com.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

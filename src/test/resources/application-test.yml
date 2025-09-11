@@ -1,0 +1,59 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false;DB_CLOSE_ON_EXIT=false
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+    database: h2
+    database-platform: org.hibernate.dialect.H2Dialect
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+    template:
+      retry:
+        enabled: false
+  test:
+    database:
+      replace: none
+server:
+  port: 0
+
+# JWT Configuration
+jwt:
+  secret-key: k/Z2oG6r1dzG0p1ePz7zC7Vd5m2q9HkKQq1f4b8y0xE=
+  access-token-validity: 900000
+  refresh-token-validity: 604800000
+  request-token-validity: 86400000
+
+# Security Configuration
+security:
+  password:
+    min-length: 8
+    require-uppercase: true
+    require-lowercase: true
+    require-digit: true
+    require-special: true
+  rate-limit:
+    login-attempts: 5
+    window-duration: 900000
+    block-duration: 1800000
+  session:
+    max-concurrent: 3
+    timeout: 3600000
+
+# Logging for tests
+logging:
+  level:
+    com.example.auth: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+

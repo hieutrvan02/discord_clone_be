@@ -236,7 +236,11 @@ public class ServerService {
                 .name(server.getName())
                 .description(server.getDescription())
                 .isPrivate(server.getIsPrivate())
-                .ownerName(server.getOwner() != null ? server.getOwner().getFirstName() : "Unknown")
+                .ownerName(server.getOwner() != null
+                        ? (server.getOwner().getDisplayName() != null
+                            ? server.getOwner().getDisplayName()
+                            : server.getOwner().getEmail())
+                        : "Unknown")
                 .ownerId(server.getOwner() != null ? Long.valueOf(server.getOwner().getId()) : null)
                 .createdAt(server.getCreatedAt())
                 .updatedAt(server.getUpdatedAt())
@@ -250,7 +254,9 @@ public class ServerService {
                 .id(member.getId())
                 .userId(Long.valueOf(member.getUser().getId()))
                 .userEmail(member.getUser().getEmail())
-                .userName(member.getUser().getFirstName() + " " + member.getUser().getLastName())
+                .userName(member.getUser().getDisplayName() != null
+                        ? member.getUser().getDisplayName()
+                        : member.getUser().getEmail())
                 .role(member.getRole())
                 .joinedAt(member.getJoinedAt())
                 .build();

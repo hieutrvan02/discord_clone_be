@@ -7,6 +7,7 @@ import com.entity.User;
 import com.repository.UserRepository;
 import com.repository.VerificationTokenRepository;
 import com.service.AuthenticationService;
+import com.service.EmailService;
 import com.service.JwtService;
 import com.service.PasswordValidationService;
 import com.service.RefreshTokenService;
@@ -58,6 +59,9 @@ class AuthenticationServiceTest {
     @Mock
     private HttpServletRequest httpServletRequest;
 
+    @Mock
+    private EmailService emailService;
+
     @InjectMocks
     private AuthenticationService authenticationService;
 
@@ -67,8 +71,7 @@ class AuthenticationServiceTest {
     @BeforeEach
     void setUp() {
         registerRequest = RegisterRequest.builder()
-                .firstName("John")
-                .lastName("Doe")
+                .displayName("John Doe")
                 .email("john.doe@example.com")
                 .password("Password123!")
                 .build();

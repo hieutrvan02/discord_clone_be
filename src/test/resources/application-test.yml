@@ -50,6 +50,10 @@ security:
     max-concurrent: 3
     timeout: 3600000
 
+app:
+  mail:
+    enabled: false
+
 # Logging for tests
 logging:
   level:

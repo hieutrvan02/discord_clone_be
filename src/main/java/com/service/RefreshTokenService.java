@@ -10,8 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Date;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -20,17 +20,17 @@ public class RefreshTokenService {
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtProperties jwtProperties;
+    private final JwtService jwtService;
 
     @Transactional
-    public void createRefreshToken(User user, String userAgent, String ipAddress) {
-        // Revoke old active tokens if exceeding max concurrent sessions (optional: could be enforced here)
-        // For now, we simply create a new token record
-        String token = UUID.randomUUID().toString();
-        Instant expiry = Instant.now().plusMillis(jwtProperties.getRefreshTokenValidity());
+    public void createRefreshToken(User user, String jwtToken, String userAgent, String ipAddress) {
+        // Extract expiry date from JWT token
+        Date expirationDate = jwtService.extractExpirationDate(jwtToken);
+        Instant expiry = expirationDate.toInstant();
 
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
-                .token(token)
+                .token(jwtToken)
                 .expiryDate(expiry)
                 .revoked(false)
                 .userAgent(userAgent == null ? "unknown" : userAgent)
@@ -39,6 +39,11 @@ public class RefreshTokenService {
 
         refreshTokenRepository.save(refreshToken);
         log.debug("Created refresh token for user {} expiring at {}", user.getEmail(), expiry);
+    }
+
+    @Transactional
+    public void createRefreshToken(User user, String jwtToken, String userAgent) {
+        createRefreshToken(user, jwtToken, userAgent, null);
     }
 
     public Optional<RefreshToken> findByToken(String token) {

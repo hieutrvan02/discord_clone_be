@@ -35,6 +35,7 @@ public class AuthenticationService {
     private final RefreshTokenService refreshTokenService;
     private final RateLimitService rateLimitService;
     private final PasswordValidationService passwordValidationService;
+    private final EmailService emailService;
 
     public AuthenticationResponse register(RegisterRequest request, HttpServletRequest httpRequest) {
         // Validate password
@@ -50,8 +51,7 @@ public class AuthenticationService {
         }
 
         var user = User.builder()
-                .firstName(request.getFirstName())
-                .lastName(request.getLastName())
+                .displayName(request.getDisplayName())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .verified(false)
@@ -64,6 +64,9 @@ public class AuthenticationService {
         vt.setUser(user);
         vt.setExpiryDate(Instant.now().plus(24, ChronoUnit.HOURS));
         tokenRepository.save(vt);
+
+        String verificationUrl = buildVerificationUrl(httpRequest, token);
+        emailService.sendVerificationEmail(user.getEmail(), verificationUrl);
 
         log.info("New user registered: {}", request.getEmail());
 
@@ -102,14 +105,14 @@ public class AuthenticationService {
             String accessJwt = jwtService.generateAccessToken(user);
             String refreshJwt = jwtService.generateRefreshToken(user);
             
-            // Store refresh token in database
-            refreshTokenService.createRefreshToken(user, userAgent, ipAddress);
+            refreshTokenService.createRefreshToken(user, refreshJwt, userAgent, ipAddress);
 
             rateLimitService.recordLoginAttempt(request.getEmail(), ipAddress, userAgent, true, null);
 
             return AuthenticationResponse.builder()
                     .token(accessJwt)
                     .refreshToken(refreshJwt)
+                    .userId(user.getId())
                     .build();
 
         } catch (BadCredentialsException e) {
@@ -141,7 +144,7 @@ public class AuthenticationService {
 
         // Revoke old refresh token and create new one
         refreshTokenService.revokeToken(refreshToken);
-        refreshTokenService.createRefreshToken(user, 
+        refreshTokenService.createRefreshToken(user, newRefreshToken,
                 httpRequest.getHeader("User-Agent"), 
                 getClientIpAddress(httpRequest));
 
@@ -208,6 +211,7 @@ public class AuthenticationService {
         return AuthenticationResponse.builder()
                 .token(accessJwt)
                 .refreshToken(refreshJwt)
+                .userId(user.getId())
                 .build();
     }
 
@@ -246,6 +250,24 @@ public class AuthenticationService {
         }
         
         return request.getRemoteAddr();
+    }
+
+    private String buildVerificationUrl(HttpServletRequest request, String token) {
+        if (request == null || request.getServerName() == null || request.getScheme() == null) {
+            return "http://localhost:8081/api/v1/auth/verify?token=" + token;
+        }
+
+        String scheme = request.getScheme();
+        String serverName = request.getServerName();
+        int port = request.getServerPort();
+        String contextPath = request.getContextPath() != null ? request.getContextPath() : "";
+
+        String baseUrl = scheme + "://" + serverName;
+        if ((scheme.equals("http") && port != 80) || (scheme.equals("https") && port != 443)) {
+            baseUrl += ":" + port;
+        }
+
+        return baseUrl + contextPath + "/api/v1/auth/verify?token=" + token;
     }
 }
 

@@ -112,6 +112,10 @@ public class JwtService {
         return extractClaim(token, Claims::getExpiration);
     }
 
+    public Date extractExpirationDate(String token) {
+        return extractExpiration(token);
+    }
+
     private Claims extractAllClaims(String token) {
         return Jwts
                 .parserBuilder()

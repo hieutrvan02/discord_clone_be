@@ -44,8 +44,7 @@ class AuthenticationControllerTest {
     void testRegister_Success() throws Exception {
         // Given
         RegisterRequest registerRequest = RegisterRequest.builder()
-                .firstName("John")
-                .lastName("Doe")
+                .displayName("John Doe")
                 .email("john.doe@example.com")
                 .password("Password123!")
                 .build();
@@ -68,8 +67,7 @@ class AuthenticationControllerTest {
     void testRegister_InvalidRequest() throws Exception {
         // Given
         RegisterRequest invalidRequest = RegisterRequest.builder()
-                .firstName("")
-                .lastName("")
+                .displayName("")
                 .email("invalid-email")
                 .password("weak")
                 .build();

@@ -15,7 +15,7 @@ public class PasswordValidationService {
 
     public PasswordValidationResult validatePassword(String password) {
         List<String> errors = new ArrayList<>();
-
+        
         if (password == null || password.length() < securityProperties.getPassword().getMinLength()) {
             errors.add("Password must be at least " + securityProperties.getPassword().getMinLength() + " characters long");
         }

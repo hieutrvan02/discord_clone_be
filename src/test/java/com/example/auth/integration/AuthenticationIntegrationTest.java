@@ -50,8 +50,7 @@ class AuthenticationIntegrationTest {
     void testRegister_Success() throws Exception {
         // Given
         RegisterRequest registerRequest = RegisterRequest.builder()
-                .firstName("John")
-                .lastName("Doe")
+                .displayName("John Doe")
                 .email("john.doe@example.com")
                 .password("Password123!")
                 .build();
@@ -66,16 +65,14 @@ class AuthenticationIntegrationTest {
         // Verify user was created in database
         User savedUser = userRepository.findByEmail("john.doe@example.com").orElse(null);
         assert savedUser != null;
-        assert savedUser.getFirstName().equals("John");
-        assert savedUser.getLastName().equals("Doe");
+        assert savedUser.getDisplayName().equals("John Doe");
     }
 
     @Test
     void testRegister_DuplicateEmail() throws Exception {
         // Given - Create first user
         User existingUser = User.builder()
-                .firstName("Jane")
-                .lastName("Doe")
+                .displayName("Jane Doe")
                 .email("jane.doe@example.com")
                 .password(passwordEncoder.encode("Password123!"))
                 .build();
@@ -83,8 +80,7 @@ class AuthenticationIntegrationTest {
 
         // Given - Try to register with same email
         RegisterRequest registerRequest = RegisterRequest.builder()
-                .firstName("John")
-                .lastName("Doe")
+                .displayName("John Doe")
                 .email("jane.doe@example.com")
                 .password("Password123!")
                 .build();
@@ -100,8 +96,7 @@ class AuthenticationIntegrationTest {
     void testRegister_InvalidPassword() throws Exception {
         // Given
         RegisterRequest registerRequest = RegisterRequest.builder()
-                .firstName("John")
-                .lastName("Doe")
+                .displayName("John Doe")
                 .email("john.doe@example.com")
                 .password("weak") // Too weak password
                 .build();

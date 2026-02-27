@@ -29,15 +29,11 @@ public class SecurityConfiguration {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        // 1. Cáº¥u hÃ¬nh CORS
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()));
 
-        // 2. Cáº¥u hÃ¬nh CSRF
         http.csrf(csrf -> csrf.disable());
 
-        // 3. Cáº¥u hÃ¬nh phÃ¢n quyá»n
         http.authorizeHttpRequests(auth -> {
-            // Public endpoints
             auth.requestMatchers("/api/v1/auth/**").permitAll();
             auth.requestMatchers("/api/v1/auth/register").permitAll();
             auth.requestMatchers("/api/v1/auth/login").permitAll();
@@ -56,6 +52,10 @@ public class SecurityConfiguration {
             // H2 Console (for development)
             auth.requestMatchers("/h2-console/**").permitAll();
             
+            // WebSocket endpoints (for development - should be secured in production)
+            auth.requestMatchers("/ws/**").permitAll();
+            auth.requestMatchers("/ws").permitAll();
+            
             // Use custom authorization manager for protected endpoints
             auth.requestMatchers("/api/servers/**").access(customAuthorizationManager);
             auth.requestMatchers("/api/users/**").access(customAuthorizationManager);
@@ -67,21 +67,20 @@ public class SecurityConfiguration {
             auth.anyRequest().authenticated();
         });
 
-        // 4. Cáº¥u hÃ¬nh session
+        // 4. Config session
         http.sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         );
 
-        // 5. Cáº¥u hÃ¬nh AuthenticationProvider
+        // 5. Config AuthenticationProvider
         http.authenticationProvider(authenticationProvider);
 
-        // 6. ThÃªm filter JWT
+        // 6. Thêm filter JWT
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         // 7. Disable frame options for H2 console
         http.headers(headers -> headers.frameOptions().disable());
 
-        // 8. Tráº£ vá» Ä‘á»‘i tÆ°á»£ng SecurityFilterChain
         return http.build();
     }
 

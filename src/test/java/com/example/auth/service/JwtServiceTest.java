@@ -31,8 +31,7 @@ class JwtServiceTest {
     void setUp() {
         testUser = User.builder()
                 .id(1)
-                .firstName("Test")
-                .lastName("User")
+                .displayName("Test User")
                 .email("test@example.com")
                 .password("password")
                 .build();

@@ -13,9 +13,11 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
 
-@Component
+//@Component
 @RequiredArgsConstructor
 @Slf4j
 public class DataInitializer implements CommandLineRunner {
@@ -36,12 +38,12 @@ public class DataInitializer implements CommandLineRunner {
             Role userRole = new Role();
             userRole.setName("USER");
             userRole.setDescription("Regular user with basic permissions");
-            userRole.setPermissions(Set.of(
+            userRole.setPermissions(new HashSet<>(EnumSet.of(
                     Permission.SERVER_READ,
                     Permission.CHANNEL_READ,
                     Permission.MESSAGE_READ,
                     Permission.MESSAGE_CREATE
-            ));
+            )));
             roleRepository.save(userRole);
             log.info("Created USER role");
         }
@@ -50,7 +52,7 @@ public class DataInitializer implements CommandLineRunner {
             Role moderatorRole = new Role();
             moderatorRole.setName("MODERATOR");
             moderatorRole.setDescription("Moderator with enhanced permissions");
-            moderatorRole.setPermissions(Set.of(
+            moderatorRole.setPermissions(new HashSet<>(EnumSet.of(
                     Permission.SERVER_READ,
                     Permission.SERVER_CREATE,
                     Permission.SERVER_UPDATE,
@@ -62,7 +64,7 @@ public class DataInitializer implements CommandLineRunner {
                     Permission.MESSAGE_CREATE,
                     Permission.MESSAGE_UPDATE,
                     Permission.MESSAGE_DELETE
-            ));
+            )));
             roleRepository.save(moderatorRole);
             log.info("Created MODERATOR role");
         }
@@ -71,7 +73,7 @@ public class DataInitializer implements CommandLineRunner {
             Role adminRole = new Role();
             adminRole.setName("ADMIN");
             adminRole.setDescription("Administrator with full permissions");
-            adminRole.setPermissions(Set.of(
+            adminRole.setPermissions(new HashSet<>(EnumSet.of(
                     Permission.SERVER_READ,
                     Permission.SERVER_CREATE,
                     Permission.SERVER_UPDATE,
@@ -90,7 +92,7 @@ public class DataInitializer implements CommandLineRunner {
                     Permission.ADMIN_READ,
                     Permission.ADMIN_CREATE,
                     Permission.ADMIN_UPDATE
-            ));
+            )));
             roleRepository.save(adminRole);
             log.info("Created ADMIN role");
         }
@@ -99,7 +101,7 @@ public class DataInitializer implements CommandLineRunner {
             Role superAdminRole = new Role();
             superAdminRole.setName("SUPER_ADMIN");
             superAdminRole.setDescription("Super Administrator with all permissions");
-            superAdminRole.setPermissions(Set.of(Permission.values()));
+            superAdminRole.setPermissions(new HashSet<>(EnumSet.allOf(Permission.class)));
             roleRepository.save(superAdminRole);
             log.info("Created SUPER_ADMIN role");
         }
@@ -110,9 +112,9 @@ public class DataInitializer implements CommandLineRunner {
             User user = new User();
             user.setEmail("user@example.com");
             user.setPassword(passwordEncoder.encode("password"));
-            user.setFirstName("John");
-            user.setLastName("Doe");
+            user.setDisplayName("John Doe");
             user.setEnabled(true);
+            user.setVerified(true);
             userRepository.save(user);
 
             Role userRole = roleRepository.findByName("USER").orElseThrow();
@@ -127,9 +129,9 @@ public class DataInitializer implements CommandLineRunner {
             User admin = new User();
             admin.setEmail("admin@example.com");
             admin.setPassword(passwordEncoder.encode("password"));
-            admin.setFirstName("Admin");
-            admin.setLastName("User");
+            admin.setDisplayName("Admin User");
             admin.setEnabled(true);
+            admin.setVerified(true);
             userRepository.save(admin);
 
             Role adminRole = roleRepository.findByName("ADMIN").orElseThrow();
@@ -144,9 +146,9 @@ public class DataInitializer implements CommandLineRunner {
             User superAdmin = new User();
             superAdmin.setEmail("superadmin@example.com");
             superAdmin.setPassword(passwordEncoder.encode("password"));
-            superAdmin.setFirstName("Super");
-            superAdmin.setLastName("Admin");
+            superAdmin.setDisplayName("Super Admin");
             superAdmin.setEnabled(true);
+            superAdmin.setVerified(true);
             userRepository.save(superAdmin);
 
             Role superAdminRole = roleRepository.findByName("SUPER_ADMIN").orElseThrow();

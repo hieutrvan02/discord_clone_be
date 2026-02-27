@@ -33,7 +33,7 @@ public class LoginAttempt {
     private boolean successful;
 
     @Column(nullable = false)
-    private Instant attemptTime = Instant.now();
+    private Instant attemptTime;
 
     @Column
     private String failureReason;
@@ -43,4 +43,11 @@ public class LoginAttempt {
 
     @Column
     private Instant blockedUntil;
+
+    @PrePersist
+    protected void onCreate() {
+        if (attemptTime == null) {
+            attemptTime = Instant.now();
+        }
+    }
 } 

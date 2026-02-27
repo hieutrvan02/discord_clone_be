@@ -34,11 +34,18 @@ public class RefreshToken {
     private boolean revoked = false;
 
     @Column(nullable = false)
-    private Instant createdAt = Instant.now();
+    private Instant createdAt;
 
     @Column(nullable = false)
     private String userAgent;
 
     @Column(nullable = false)
     private String ipAddress;
+
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
+    }
 } 

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .connected { background: #d4edda; color: #155724; }
+        .disconnected { background: #f8d7da; color: #721c24; }
+        .log { background: #f8f9fa; border: 1px solid #dee2e6; padding: 10px; height: 300px; overflow-y: auto; margin: 10px 0; }
+        .input-group { margin: 10px 0; }
+        .input-group input { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 3px; }
+        .input-group button { padding: 8px 15px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        .input-group button:hover { background: #0056b3; }
+        .input-group button:disabled { background: #6c757d; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 WebSocket Connection Test</h1>
+        
+        <div id="status" class="status disconnected">
+            Disconnected
+        </div>
+        
+        <div class="input-group">
+            <button onclick="connect()">Connect</button>
+            <button onclick="disconnect()" disabled id="disconnectBtn">Disconnect</button>
+        </div>
+        
+        <div class="input-group">
+            <input type="number" id="channelId" placeholder="Channel ID" value="1">
+            <button onclick="joinChannel()" disabled id="joinBtn">Join Channel</button>
+        </div>
+        
+        <div class="input-group">
+            <input type="text" id="messageText" placeholder="Message content" value="Hello WebSocket!">
+            <button onclick="sendMessage()" disabled id="sendBtn">Send Message</button>
+        </div>
+        
+        <div class="input-group">
+            <button onclick="testTyping()" disabled id="typingBtn">Test Typing</button>
+            <button onclick="testStopTyping()" disabled id="stopTypingBtn">Stop Typing</button>
+        </div>
+        
+        <div class="input-group">
+            <button onclick="clearLog()">Clear Log</button>
+        </div>
+        
+        <div id="log" class="log"></div>
+    </div>
+
+    <script>
+        let stompClient = null;
+        let isConnected = false;
+
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `[${timestamp}] ${message}<br>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function updateStatus(status) {
+            const statusElement = document.getElementById('status');
+            const connectBtn = document.querySelector('button[onclick="connect()"]');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+            const joinBtn = document.getElementById('joinBtn');
+            const sendBtn = document.getElementById('sendBtn');
+            const typingBtn = document.getElementById('typingBtn');
+            const stopTypingBtn = document.getElementById('stopTypingBtn');
+            
+            if (status === 'connected') {
+                statusElement.textContent = 'Connected to WebSocket';
+                statusElement.className = 'status connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                joinBtn.disabled = false;
+                sendBtn.disabled = false;
+                typingBtn.disabled = false;
+                stopTypingBtn.disabled = false;
+                isConnected = true;
+            } else {
+                statusElement.textContent = 'Disconnected';
+                statusElement.className = 'status disconnected';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                joinBtn.disabled = true;
+                sendBtn.disabled = true;
+                typingBtn.disabled = true;
+                stopTypingBtn.disabled = true;
+                isConnected = false;
+            }
+        }
+
+        function connect() {
+            log('Attempting to connect to WebSocket...');
+            
+            const socket = new SockJS('/ws');
+            stompClient = Stomp.over(socket);
+            
+            stompClient.connect({}, function (frame) {
+                log('Connected: ' + frame);
+                updateStatus('connected');
+                
+                // Subscribe to all channel messages for testing
+                stompClient.subscribe('/topic/channel/1', function (message) {
+                    log('Received message from channel 1: ' + message.body);
+                });
+                
+                stompClient.subscribe('/topic/channel/2', function (message) {
+                    log('Received message from channel 2: ' + message.body);
+                });
+                
+                stompClient.subscribe('/topic/channel/3', function (message) {
+                    log('Received message from channel 3: ' + message.body);
+                });
+                
+            }, function (error) {
+                log('Connection error: ' + error);
+                updateStatus('disconnected');
+            });
+        }
+
+        function disconnect() {
+            if (stompClient) {
+                stompClient.disconnect();
+                log('Disconnected from WebSocket');
+                updateStatus('disconnected');
+            }
+        }
+
+        function joinChannel() {
+            const channelId = document.getElementById('channelId').value;
+            if (stompClient && isConnected) {
+                stompClient.send('/app/chat.joinChannel/' + channelId, {}, '{}');
+                log('Sent join channel request for channel: ' + channelId);
+            }
+        }
+
+        function sendMessage() {
+            const channelId = document.getElementById('channelId').value;
+            const messageText = document.getElementById('messageText').value;
+            
+            if (stompClient && isConnected && messageText.trim()) {
+                const message = {
+                    content: messageText,
+                    channelId: parseInt(channelId),
+                    messageType: 'TEXT'
+                };
+                
+                stompClient.send('/app/chat.sendMessage/' + channelId, {}, JSON.stringify(message));
+                log('Sent message to channel ' + channelId + ': ' + messageText);
+            }
+        }
+
+        function testTyping() {
+            const channelId = document.getElementById('channelId').value;
+            if (stompClient && isConnected) {
+                stompClient.send('/app/chat.typing/' + channelId, {}, '{}');
+                log('Sent typing indicator to channel: ' + channelId);
+            }
+        }
+
+        function testStopTyping() {
+            const channelId = document.getElementById('channelId').value;
+            if (stompClient && isConnected) {
+                stompClient.send('/app/chat.stopTyping/' + channelId, {}, '{}');
+                log('Sent stop typing indicator to channel: ' + channelId);
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // Auto-connect on page load
+        window.onload = function() {
+            log('WebSocket Test Page Loaded');
+            log('Click "Connect" to start testing...');
+        };
+    </script>
+</body>
+</html>
+

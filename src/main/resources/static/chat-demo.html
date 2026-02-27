@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discord Chat Demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: #7289da;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .status {
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .connected { background-color: #4CAF50; color: white; }
+        .disconnected { background-color: #f44336; color: white; }
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            background: #f8f9fa;
+        }
+        .message-header {
+            font-weight: bold;
+            color: #7289da;
+            margin-bottom: 5px;
+        }
+        .message-content {
+            color: #333;
+        }
+        .message-time {
+            font-size: 0.8em;
+            color: #666;
+            margin-top: 5px;
+        }
+        .input-container {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .input-container input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        .input-container button {
+            padding: 10px 20px;
+            background: #7289da;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .input-container button:hover {
+            background: #5a6fd8;
+        }
+        .input-container button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .typing-indicator {
+            padding: 10px 20px;
+            font-style: italic;
+            color: #666;
+            background: #f8f9fa;
+        }
+        .channel-selector {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .channel-selector select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Discord Chat Demo</h1>
+            <p>Real-time WebSocket Chat</p>
+        </div>
+        
+        <div id="status" class="status disconnected">
+            Disconnected
+        </div>
+        
+        <div class="channel-selector">
+            <label for="channelSelect">Channel: </label>
+            <select id="channelSelect">
+                <option value="1">General</option>
+                <option value="2">Gaming</option>
+                <option value="3">Music</option>
+            </select>
+            <button onclick="joinChannel()">Join Channel</button>
+        </div>
+        
+        <div id="chatContainer" class="chat-container">
+            <div class="message">
+                <div class="message-header">System</div>
+                <div class="message-content">Welcome to Discord Chat Demo! Connect to start chatting.</div>
+                <div class="message-time">Just now</div>
+            </div>
+        </div>
+        
+        <div id="typingIndicator" class="typing-indicator" style="display: none;">
+            <span id="typingUsers"></span> is typing...
+        </div>
+        
+        <div class="input-container">
+            <input type="text" id="messageInput" placeholder="Type your message..." disabled>
+            <button id="sendButton" onclick="sendMessage()" disabled>Send</button>
+        </div>
+    </div>
+
+    <script>
+        let stompClient = null;
+        let currentChannel = 1;
+        let typingTimer = null;
+        let isTyping = false;
+
+        // Initialize WebSocket connection
+        function connect() {
+            const socket = new SockJS('/ws');
+            stompClient = Stomp.over(socket);
+            
+            stompClient.connect({}, function (frame) {
+                console.log('Connected: ' + frame);
+                updateStatus('connected');
+                document.getElementById('messageInput').disabled = false;
+                document.getElementById('sendButton').disabled = false;
+                
+                // Subscribe to channel messages
+                subscribeToChannel(currentChannel);
+                
+            }, function (error) {
+                console.log('Connection error: ' + error);
+                updateStatus('disconnected');
+            });
+        }
+
+        // Update connection status
+        function updateStatus(status) {
+            const statusElement = document.getElementById('status');
+            if (status === 'connected') {
+                statusElement.textContent = 'Connected';
+                statusElement.className = 'status connected';
+            } else {
+                statusElement.textContent = 'Disconnected';
+                statusElement.className = 'status disconnected';
+            }
+        }
+
+        // Subscribe to channel messages
+        function subscribeToChannel(channelId) {
+            if (stompClient && stompClient.connected) {
+                stompClient.subscribe('/topic/channel/' + channelId, function (message) {
+                    const data = JSON.parse(message.body);
+                    handleMessage(data);
+                });
+            }
+        }
+
+        // Handle incoming messages
+        function handleMessage(data) {
+            const chatContainer = document.getElementById('chatContainer');
+            
+            if (data.type === 'MESSAGE_SENT' || data.type === 'MESSAGE_UPDATED') {
+                addMessageToChat(data.message);
+            } else if (data.type === 'USER_TYPING') {
+                showTypingIndicator(data.userName);
+            } else if (data.type === 'USER_STOPPED_TYPING') {
+                hideTypingIndicator();
+            } else if (data.type === 'USER_JOINED') {
+                addSystemMessage(data.userName + ' joined the channel');
+            } else if (data.type === 'USER_LEFT') {
+                addSystemMessage(data.userName + ' left the channel');
+            }
+        }
+
+        // Add message to chat
+        function addMessageToChat(message) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            const time = new Date(message.createdAt).toLocaleTimeString();
+            const editedText = message.isEdited ? ' (edited)' : '';
+            
+            messageDiv.innerHTML = `
+                <div class="message-header">${message.senderName}${editedText}</div>
+                <div class="message-content">${message.content}</div>
+                <div class="message-time">${time}</div>
+            `;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Add system message
+        function addSystemMessage(text) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            messageDiv.innerHTML = `
+                <div class="message-header">System</div>
+                <div class="message-content">${text}</div>
+                <div class="message-time">${new Date().toLocaleTimeString()}</div>
+            `;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Send message
+        function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const content = messageInput.value.trim();
+            
+            if (content && stompClient && stompClient.connected) {
+                const message = {
+                    content: content,
+                    channelId: currentChannel,
+                    messageType: 'TEXT'
+                };
+                
+                stompClient.send('/app/chat.sendMessage/' + currentChannel, {}, JSON.stringify(message));
+                messageInput.value = '';
+                
+                // Stop typing indicator
+                if (isTyping) {
+                    stopTyping();
+                }
+            }
+        }
+
+        // Join channel
+        function joinChannel() {
+            const channelSelect = document.getElementById('channelSelect');
+            currentChannel = parseInt(channelSelect.value);
+            
+            if (stompClient && stompClient.connected) {
+                stompClient.send('/app/chat.joinChannel/' + currentChannel, {}, '{}');
+                addSystemMessage('Joined channel ' + channelSelect.options[channelSelect.selectedIndex].text);
+            }
+        }
+
+        // Show typing indicator
+        function showTypingIndicator(userName) {
+            const typingIndicator = document.getElementById('typingIndicator');
+            const typingUsers = document.getElementById('typingUsers');
+            typingUsers.textContent = userName;
+            typingIndicator.style.display = 'block';
+        }
+
+        // Hide typing indicator
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.style.display = 'none';
+        }
+
+        // Start typing
+        function startTyping() {
+            if (!isTyping && stompClient && stompClient.connected) {
+                isTyping = true;
+                stompClient.send('/app/chat.typing/' + currentChannel, {}, '{}');
+            }
+        }
+
+        // Stop typing
+        function stopTyping() {
+            if (isTyping && stompClient && stompClient.connected) {
+                isTyping = false;
+                stompClient.send('/app/chat.stopTyping/' + currentChannel, {}, '{}');
+            }
+        }
+
+        // Handle Enter key
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            } else {
+                startTyping();
+                
+                // Clear existing timer
+                if (typingTimer) {
+                    clearTimeout(typingTimer);
+                }
+                
+                // Set timer to stop typing after 2 seconds
+                typingTimer = setTimeout(() => {
+                    stopTyping();
+                }, 2000);
+            }
+        });
+
+        // Handle channel change
+        document.getElementById('channelSelect').addEventListener('change', function() {
+            joinChannel();
+        });
+
+        // Connect when page loads
+        window.onload = function() {
+            connect();
+        };
+
+        // Disconnect when page unloads
+        window.onbeforeunload = function() {
+            if (stompClient) {
+                stompClient.disconnect();
+            }
+        };
+    </script>
+</body>
+</html>
+
